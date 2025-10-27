@@ -1,0 +1,191 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+<!--I inherit the base html, i load the static files to access images-->
+<div class="container">
+    <div class="row justify-content-center"> <!--I create a centered bootstrap card-->
+        <div class="col-md-8">
+            <div class="card shadow-lg"> <!--added shadow to the card-->
+                <div class="card-body p-5"> <!--addded padding to the card (same as home.html)-->
+                    <div class="text-center mb-4"> <!--I make sure that the text is center to keep it oragnized-->
+                        <img src="{% static '/images/microphone.png' %}" alt="microphone icon" class="mb-3">  <!-- I am using microphone image of powerpoint -->
+                        <h2 class="display-6">Checking Room Noise Level...</h2>                    
+                    </div>
+                    
+                    <div class="noise-meter mb-5">
+                        <h3 class="h4 mb-3">Current Noise Level:  <span id="noise-level" class="badge bg-primary">Measuring...</span></h3> <!--I constatly update the decibel value-->
+                        <div class="progress" style="height: 25px;">
+                            <div id="noise-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%"></div> <!--I create a bar to visually show the user the audio level-->
+                        </div>
+                        <p class="mt-3 h5" id="noise-status">Analyzing room noise...</p>
+                    </div>
+                    
+                    <div class="text-center">
+                        <p class="h4 mb-4">Are you in a quiet room?</p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <button id="yes-button" class="btn btn-success btn-lg px-5">Yes</button> <!--I added a popup with a yes or no button-->
+                            <button id="no-button" class="btn btn-danger btn-lg px-5">No</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.noise-meter {
+    background: rgba(0, 0, 0, 0.1);
+    padding: 2rem;
+    border-radius: 1rem;
+}
+.badge {
+    font-size: 1.1rem;
+    padding: 0.5rem 1rem;
+}
+.bg-orange {
+    background-color: #FF9800 !important; /*different color text for loud noise*/
+}
+.text-orange {
+    color: #FF9800 !important;
+}
+.progress {
+    background: rgba(255, 255, 255, 0.1);
+    height: 25px !important;
+}
+.progress-bar {
+    transition: width 0.5s ease, background-color 0.5s ease;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let noiseCheckInterval;
+let userStream;
+
+// Request microphone and send periodic audio snippets to backend for analysis
+async function startNoiseDetection() {
+    try {
+        userStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        noiseCheckInterval = setInterval(captureAndSend, 2000);
+    } catch (err) {
+        console.error('Error accessing microphone:', err);
+    }
+}
+
+async function captureAndSend() {
+    if (!userStream) return;
+    const recorder = new MediaRecorder(userStream);
+    let chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+        const blob = new Blob(chunks, { type: recorder.mimeType });
+        const formData = new FormData();
+        formData.append('audio', blob, 'noise.' + blob.type.split('/')[1]);
+        try {
+            const response = await fetch('{% url "check_noise_level" %}', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (data.status === 'success') {
+                updateNoiseUI(data);
+            }
+        } catch (error) {
+            console.error('Error sending audio for noise level:', error);
+        }
+    };
+    recorder.start();
+    setTimeout(() => recorder.stop(), 1000);
+}
+
+function updateNoiseUI(data) {
+    const noiseLevel = document.getElementById('noise-level');
+    const noiseBar = document.getElementById('noise-bar');
+    const noiseStatus = document.getElementById('noise-status');
+    noiseLevel.textContent = `${data.noise_level} dB`;
+    const percentage = Math.min((data.noise_level / 100) * 140, 100);
+    noiseBar.style.width = `${percentage}%`;
+    let barClass = 'progress-bar progress-bar-striped progress-bar-animated ';
+    let barColor = '';
+    switch(data.category) {
+        case 'Quiet':
+            barColor = 'linear-gradient(90deg, #4CAF50, #8BC34A)';
+            barClass += 'bg-success';
+            break;
+        case 'Moderate':
+            barColor = 'linear-gradient(90deg, #FFC107, #FFE082)';
+            barClass += 'bg-warning';
+            break;
+        case 'Loud':
+            barColor = 'linear-gradient(90deg, #FF9800, #FFB74D)';
+            barClass += 'bg-orange';
+            break;
+        case 'Very Loud':
+            barColor = 'linear-gradient(90deg, #f44336, #ef5350)';
+            barClass += 'bg-danger';
+            break;
+    }
+    noiseBar.style.background = barColor;
+    noiseBar.className = barClass;
+    noiseStatus.textContent = data.message;
+}
+
+
+window.addEventListener('beforeunload', () => {
+    if (noiseCheckInterval) {
+        clearInterval(noiseCheckInterval); //When the user leaves screen, I can stop checking the noise
+    }
+});
+
+document.getElementById('yes-button').addEventListener('click', function() {
+    // when user will click yes, I will directly to practice page
+    window.location.href = "{% url 'practice' %}?mode=direct"; 
+});
+
+document.getElementById('no-button').addEventListener('click', function() {
+    // when user clicks no, I think I will show confirmation modal
+    // let me create a simple confirmation modal and call it 
+    const modalHTML = `
+        <div class="modal fade" id="confirmationModal" tabindex="-1" data-bs-backdrop="static">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content bg-dark text-white">
+                    <div class="modal-body p-4 text-center">
+                        <h4 class="mb-3">Are you sure to proceed?</h4>
+                        <p class="mb-4">To get the best experience, we recommend moving to a quieter room. However, you can still proceed.</p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <button class="btn btn-success px-4" id="confirmYes">Yes, proceed anyway</button>
+                            <button class="btn btn-secondary px-4" id="confirmNo">No, I'll find a quieter room</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    //defined the html of a boostrap modal above
+    //includes a warnign messaage
+    //two buttons the yes and no button
+    // Add modal to document
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    
+    // Let me show confirmation modal and use bootstap for formatting 
+    const modal = new bootstrap.Modal(document.getElementById('confirmationModal')); 
+    modal.show();
+
+    //so if user wants to say Yes, I will go to practice screen
+    document.getElementById('confirmYes').addEventListener('click', function() {
+        window.location.href = "{% url 'practice' %}?mode=direct";
+    });
+    //and if user clicks no, i will go back 
+    document.getElementById('confirmNo').addEventListener('click', function() { 
+        modal.hide();
+        
+        modal._element.addEventListener('hidden.bs.modal', function() { //remove it from the dom to clean up
+            modal._element.remove();
+        });
+    });
+});
+
+console.log ('startNoiseDetection')
+startNoiseDetection();  // calling the startNoiseDetection
+</script>
+{% endblock %}

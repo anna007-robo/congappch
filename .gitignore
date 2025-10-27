@@ -1,0 +1,22 @@
+*.sqlite3
+__pycache__/
+*.pyc
+.venv
+<<<<<<< HEAD
+venv/
+core/__pycache__/*.cpython-312.pyc
+audio.wav
+*.wav
+
+<<<<<<< HEAD
+feedbackfiles/
+<<<<<<< HEAD
+audio.wav
+=======
+>>>>>>> parent of 1da0ab8 (delete pycache and add audio.wav to git ignore)
+*.wav
+=======
+>>>>>>> parent of 6c29b8a (comment LLM prints and delete_old_folders)
+=======
+venv/
+>>>>>>> parent of d1abbf1 (ignore tracking on pycache)

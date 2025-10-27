@@ -1,0 +1,1 @@
+sudo certbot --nginx -d smart-strings.com -d www.smart-strings.com

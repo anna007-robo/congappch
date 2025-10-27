@@ -1,0 +1,12 @@
+Self-Similarity Score of Audio:
+https://medium.com/@anusha.arora2020/self-similarity-score-of-audio-cc0bc8be9513
+.
+Characteristics of Sound:
+https://medium.com/@anusha.arora2020/characteristics-of-sound-24587c78a2ec
+.
+Mastering Data Augmentation for Audio Inputs:
+https://medium.com/@anusha.arora2020/mastering-data-augmentation-for-audio-inputs-d0afef28bf23
+.
+Speech vs. Music: An Exploration of Audio Classification Algorithms
+https://medium.com/@anusha.arora2020/speech-vs-music-an-exploration-of-audio-classification-algorithms-ad9c00b8089e
+.

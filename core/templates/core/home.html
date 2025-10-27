@@ -1,0 +1,213 @@
+{% extends 'core/base.html' %}
+{% load static %} 
+{% block content %} 
+<!--I inherit the base html, i load the static files to access my logo-->
+<audio id="backgroundMusic" loop> <!-- I am trying background music in a loop, will be cool will try dropping notes too-->
+    <source src="{% static 'welcome.wav' %}" type="audio/wav"> <!-- let me just play my recording of ode to joy as a background music-->
+</audio>
+<!--I am able to ply audio on laptop as chrome allows auto play but phone/safari does not so I need to explicitly ask for permisison like it happens automatically for microphone--> 
+<!-- Custom permission prompt -->
+<div id="audioPermissionPrompt" style="display: none; position: fixed; top: 70%; left: 50%; transform: translate(-50%, -50%); 
+    background: rgb(236, 95, 95); padding: 20px; border-radius: 10px; text-align: center;"> <!--I set the display to none so that only shows when needed-->
+    <p>This site wants to play background music. Allow?</p>
+    <button id="allowAudio"class="btn btn-secondary" style="font-size: 18px;">Allow</button>
+    
+</div>
+<script>
+    const promptDiv = document.getElementById('audioPermissionPrompt');
+
+    //I have to add this becuase the allow sound permission is not showing on laptop when I open using ngrok. its chrome but i sill have to force ask
+    //and putting the message on left side as otherwise its getting hidden behind logo
+    if  (/iPhone|iPad|iPod/i.test(navigator.userAgent)) { //I am adjusting the position of box according to device
+        promptDiv.style.left = '50%'; // iPhone: no change as default 70% top 50%left works
+    } else {    
+        promptDiv.style.top = '80%'; // Desktop:  
+        promptDiv.style.left = '50%'; 
+    }
+</script>
+
+<div class="container"> <!--I create a container using bootstrap-->
+    <div id="musicNotesContainer"></div>  <!-- I tried and I think it works here. For music notes. Am putting it here -->
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg">
+                <div class="card-body text-center p-5"> <!--I create a boostrap card that has padding and a shadow to make it pop out a little-->
+                    <img src="{% static '/images/music-logo.png' %}" alt="music icon" class="mb-4"> <!--I display the custom logo which I created-->
+                    <h1 class="display-5 mb-4 text-white">Welcome to <span class="display-6 mb-4 text-danger fw-bold slow-blink">SmartStrings!</span> <span class="display-5 mb-4 text-white"> Your Music Learning App!</span></h1>
+                    <!--styled header-->
+                    <form method="post" action="{% url 'save_email' %}" class="mb-4">
+                        {% csrf_token %} <!--This is a security feature which I used to prevent any outside attacks-->
+                        <div class="form-floating mb-4">
+                            <input type="email" name="email" class="form-control" id="emailInput" placeholder="name@example.com">
+                            <label for="emailInput" class="text-white fst-italic">Enter Email for Feedback Report (optional)</label> <!--I take the users email-->
+                        </div>
+                        <div class="d-grid gap-2 col-6 mx-auto">
+                            <!-- let me change looks of continue button to make retrieve report button as its darker and better visible-->
+                            <!-- <button class="btn btn-primary btn-lg" type="submit">Continue</button> -->
+
+                            <button class="btn btn-secondary" type="submit" style="font-size: 18px;">Continue</button>
+                            
+                        </div>
+                        <!-- I think I need to keep track of unique session for user as multiple users may access at same time. will utilize timestamp -->
+                         <!--I think I must generate the id here on first screen but I dont have to show it to user here as its confusing with next line of enter unique id -->
+                         <!-- i will show it to user on the thankyou modal-->
+                        <!-- <p>Your unique session code: <span id="currentTimestamp">{{ current_timestamp }}</span> </p> --> <!-- {{ current_timestamp }} I am rendering from home function in views.py -->
+                        <p><span id="currentTimestamp"   class="transparent-text">{{ current_timestamp }}</span> </p> <!--timestamp is hidden because of the trasparnent text-->
+                        <div class="input-group mt-3">
+                            <input type="text" id="uniqueIdInput" class="form-control" placeholder="Enter Your Unique Session Code"> <!--place to user to input their session code. I provide this is the thank-you modal-->
+                        </div>
+                        <div  class="d-grid gap-2 col-6 mx-auto mt-3">
+                            <button class="btn btn-secondary" type="button" onclick="retrieveReport()" style="font-size: 18px;" >Retrieve Feedback Report</button> <!--I created a button for the user to retrieve their feedback report-->
+                        </div>
+                        <!-- moving this out of DIV block so message is printed on next line. this is my placeholder to capture the error message from below -->
+                        <p id="reportMessage" class="mt-3 fw-bold text-danger" style="display: none;"></p>  <!--created placeholer for any error message that may occur-->
+                        
+                        <!-- I am getting the timestamp and it gets refreshed when I refresh but does not get refreshed when I use back button -->
+                        <!-- so adding a force refresh when visibility change or when this screen is visible again -->
+                        <script>
+                        
+                        //I am adding this function to retrieve the feedback report
+                        function retrieveReport() {
+                            var uniqueId = document.getElementById("uniqueIdInput").value.trim(); //getting the unique session idea code and storing it
+                            if (uniqueId === "") {
+                                //alert("Please enter a unique ID."); // alert is easy but then default alert shows message on top with IP Adress says message
+                                                                        // other option is to create a new modal so will just go ahead with a plain message
+                                document.getElementById("reportMessage").textContent = "Please enter your unique session code.";
+                                document.getElementById("reportMessage").style.display = "block";   
+                                return;
+                            }
+                            // Assuming PDF files are stored in /static/reports/
+                            var pdfUrl = "/feedbackfiles/" + uniqueId + "/feedbackreport.pdf";
+                            
+                            // Let me use standard fetch instead of GET to check if the file exists so I can make the exists check easily
+                            fetch(pdfUrl, { method: 'HEAD' })
+                            .then(response => {
+                                if (response.ok) {
+                                    // with _blank it opens new tab for which iphone permission is misisng so shall use _self for both iphone and laptop                                    
+                                    window.open(pdfUrl, "_self"); //  //_blank to open in new tab. i could use self to open in same window
+                                    console.log("feedbackfilepath:",pdfUrl) // printed as : /feedbackfiles/1742538881/feedbackreport.pdf
+                                } else {
+                                    document.getElementById("reportMessage").textContent = "Report not found. Please check your session code or try again later.";
+                                    document.getElementById("reportMessage").style.display = "block"; 
+                                }
+                            })
+                        }
+                        
+                           // Reload the page when the user comes back after using the back button
+                            document.addEventListener('visibilitychange', function() {
+                                if (document.visibilityState === 'visible') {
+                                    window.location.reload();  // Force the page to reload when pressing back button
+                                }
+                            });
+                        </script>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /*I use @keyframes to define specific points in the animated slow blink. 0% is the start. 50% is half way through and 100% is at the end*/
+    @keyframes Blink { /*defines an animation called blink*/
+        0% { opacity: 1; color: red; } /*bright red*/
+        50% { opacity: 0.3; color: darkred; } /*dark red*/
+        100% { opacity: 1; color: red; } /*back to light*/
+    }
+    
+    .slow-blink {
+        animation: Blink 0.5s infinite; /* I am creating this for setting property of slow blink for my app name SmartString */
+    } /*calls the key frame blinks every 0.5 secs*/
+
+    #musicNotesContainer { /*container for the falling notes*/
+        position: fixed; /* I think its better to covers the whole screen */
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none; /* THis is imprtant as I need to prevents interference with clicks */
+        overflow: hidden; /*this command prevents the notes from falling outside the screen which isnt realistic*/
+    }
+
+    @keyframes floatNotes { /*created a keyframe for animated for floating notes*/
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; } /*starts at the top with 0%*/
+    100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } /*goes downward while rotating at 100% and fade out
+    this shall help with float */
+    }
+
+    .note {                     /* I tried blue color orange color but golden notes looks best */
+        position: absolute; 
+        top: -50px; /*start above the top of the screen to make it like falling in the screen*/
+        font-size: 50px; 
+        color: gold;
+        animation: floatNotes 10s linear infinite; 
+    }
+
+    .transparent-text {
+    color: transparent; 
+    /*border: 1px solid red; */
+    }
+</style>
+   
+{% endblock %} 
+{% block scripts %}
+<script>
+
+    //let me fetch the currenttimestamp and show in debug console now that I am removing it (transparent) in main screen
+    document.addEventListener("DOMContentLoaded", function() { //rest of the function runs as soon as the page loads, prevents any errors relating to the page not being completly loaded
+    const sessionCode = document.getElementById("currentTimestamp").textContent.trim(); 
+    console.log("Unique Session Code:", sessionCode);
+    });
+
+    function createMusicalNote() {
+        const noteContainer = document.getElementById("musicNotesContainer");
+        const note = document.createElement("div"); //I created a new div with class note and content
+        note.classList.add("note");
+        note.innerHTML = "♪"; // I tried  "♫" and  "♬"  but settle for single ♪ as I didnt want the screen to look too crowded 
+
+        // Random position and animation duration will help make it like rainfall rather than specfic algo based
+        note.style.left = Math.random() * 200 + "vw"; //I set the random horizontal position acorss 200% of the viewport width 
+        note.style.animationDuration = (Math.random() * 3 + 3) + "s"; // I tried and felt 3s to 6s note appearance made it look natural
+
+        noteContainer.appendChild(note); //I added note to the dom
+        //I shall remove the note from the screen after say 6 sec to prevent memory buildup
+        setTimeout(() => { note.remove(); }, 6000);
+    }
+
+    setInterval(createMusicalNote, 400); // THis I kept 400ms to generate a new note every 400ms. Tried with 1000 but 400 seemed ok
+
+    /*
+    document.addEventListener("DOMContentLoaded", function () {
+        let audio = document.getElementById("backgroundMusic");
+        audio.volume = 0.5; // Half volume seemed ok to me so kept 0.5 Range is  (0.0 - 1.0)
+        audio.play().catch(error => console.log("Autoplay blocked:", error));
+    });
+    */
+    
+    document.addEventListener("DOMContentLoaded", () => { 
+    const audio = document.getElementById("backgroundMusic");
+    const permissionPrompt = document.getElementById("audioPermissionPrompt"); //I grab audio permission prompt whcih i created earlier
+    const allowAudioBtn = document.getElementById("allowAudio"); //I grab the audio element
+ 
+    function playMusic() {
+        audio.play().then(() => {
+            console.log("Audio started successfully.");
+            // no need: localStorage.setItem("audioAllowed", "true"); // Let me save permission as I need to access the same on Practice screen for Play TT. this is all for phone access. chrome is ok
+        }).catch((error) => {
+            console.warn("Autoplay blocked:", error);
+            permissionPrompt.style.display = "block"; // I only showing permission prompt if auto play is blocked
+        });
+    }
+
+    playMusic();
+
+    // requesting  manual permission prompt when autoplay is blocked
+    allowAudioBtn.addEventListener("click", () => {
+        playMusic();
+        permissionPrompt.style.display = "none"; // hiding the prompt after user has allowed
+    });
+    });
+
+</script>
+{% endblock %} 
